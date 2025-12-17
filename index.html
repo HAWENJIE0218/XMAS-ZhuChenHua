@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>圣诞狂欢夜行程</title>
+<style>
+    /* --- 全局样式 --- */
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0f172a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: white; }
+    
+    .screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; box-sizing: border-box; }
+    
+    .active { display: flex; animation: fadeIn 0.6s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+    
+    .btn { background: linear-gradient(135deg, #c0392b 0%, #a93226 100%); color: #fff; border: none; padding: 14px 40px; border-radius: 50px; font-size: 16px; font-weight: bold; margin-top: 25px; cursor: pointer; box-shadow: 0 4px 15px rgba(192, 57, 43, 0.4); transition: transform 0.2s; border: 1px solid rgba(255,255,255,0.2); position: relative; z-index: 10; }
+    .btn:active { transform: scale(0.95); }
+    
+    /* 弹窗样式 */
+    .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: none; align-items: center; justify-content: center; z-index: 999; backdrop-filter: blur(5px); }
+    .modal-content { background: #1e293b; color: #fff; width: 85%; max-width: 400px; border-radius: 20px; padding: 20px; text-align: left; position: relative; border: 1px solid #334155; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5); }
+    .modal-content img { width: 100%; height: 220px; object-fit: cover; border-radius: 12px; margin-bottom: 15px; border: 1px solid rgba(255,255,255,0.1); }
+    .close-btn { position: absolute; top: 15px; right: 15px; width: 30px; height: 30px; background: rgba(0,0,0,0.5); border-radius: 50%; text-align: center; line-height: 30px; cursor: pointer; font-size: 20px; color: #fff; }
+    
+    .option-container { display: flex; gap: 10px; width: 100%; justify-content: center; margin-top: 15px; }
+    .option-card { background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); padding: 12px 5px; border-radius: 12px; flex: 1; cursor: pointer; border: 1px solid rgba(255,255,255,0.1); transition: background 0.3s; }
+    .option-card:active { background: rgba(255,255,255,0.2); }
+    .option-card h3 { font-size: 12px; margin: 0; color: #fcd34d; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: bold; }
+    
+    .tour-box { background: rgba(255,255,255,0.05); border-radius: 16px; padding: 15px; width: 100%; max-width: 400px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.1); position: relative; z-index: 5; }
+    .photo-frame { width: 100%; height: 280px; border-radius: 10px; overflow: hidden; margin-bottom: 15px; position: relative; background: #000; }
+    .photo-frame img { width: 100%; height: 100%; object-fit: contain; }
+    .tour-info h3 { color: #fcd34d; margin: 0 0 5px 0; font-size: 20px; }
+    .tour-info p { margin: 0; color: #cbd5e1; font-size: 14px; }
+
+    .snowflake { color: #fff; font-size: 1em; position: fixed; top: -10%; z-index: 10; animation-name: fall; animation-duration: 10s; animation-timing-function: linear; animation-iteration-count: infinite; pointer-events: none; }
+    @keyframes fall { 0% { top: -10%; opacity: 0.8; } 100% { top: 100%; opacity: 0; } }
+
+    #modal-view { z-index: 1000; }
+    #big-img-modal img { width: 100%; height: auto; max-height: 90vh; object-fit: contain; }
+
+    /* --- 🎅 圣诞老人飞行特效 (核心新增) --- */
+    #santa-sleigh {
+        position: fixed;
+        width: 180px; /* 大小 */
+        top: 30%;
+        left: -200px; /* 初始在屏幕左侧外面 */
+        z-index: 999; /* 必须在最上层 */
+        pointer-events: none; /* 让点击能穿透它，不挡按钮 */
+        opacity: 0;
+    }
+
+    /* 飞行动画 Keyframes */
+    @keyframes flyAcrossScreen {
+        0% {
+            left: -200px;
+            top: 40%;
+            transform: scale(0.5) rotate(10deg); /* 刚出来小一点 */
+            opacity: 1;
+        }
+        20% {
+            top: 30%; /* 往上飞 */
+        }
+        50% {
+            transform: scale(1) rotate(0deg); /* 变大 */
+        }
+        80% {
+            top: 20%; /* 继续往上 */
+        }
+        100% {
+            left: 120%; /* 飞出右侧屏幕 */
+            top: 10%;
+            transform: scale(0.8) rotate(-10deg);
+            opacity: 1;
+        }
+    }
+
+    /* 激活类名 */
+    .santa-flying {
+        animation: flyAcrossScreen 2s linear forwards;
+    }
+
+</style>
+</head>
+<body>
+
+    <!-- 🎅 圣诞老人素材 (透明背景GIF) -->
+    <!-- 使用 Pixabay 的稳定CDN图片 -->
+    <img id="santa-sleigh" src="https://cdn.pixabay.com/animation/2022/12/05/15/23/15-23-06-837_512.gif" alt="Santa">
+
+    <!-- 飘雪装饰 -->
+    <div class="snowflake" style="left: 10%; animation-delay: 0s;">❄</div>
+    <div class="snowflake" style="left: 30%; animation-delay: 2s;">❅</div>
+    <div class="snowflake" style="left: 50%; animation-delay: 4s;">❄</div>
+    <div class="snowflake" style="left: 70%; animation-delay: 1s;">❅</div>
+    <div class="snowflake" style="left: 90%; animation-delay: 3s;">❄</div>
+
+    <!-- 1. 欢迎页 -->
+    <div id="step1" class="screen active" style="background-image: linear-gradient(rgba(15,23,42,0.7),rgba(15,23,42,0.7)), url('https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=800&q=80'); background-size: cover;">
+        <h1 style="color:#fcd34d; font-size: 40px; margin: 0; text-shadow: 0 2px 10px rgba(0,0,0,0.8);">MERRY<br>CHRISTMAS</h1>
+        <div style="width: 50px; height: 3px; background: #fff; margin: 20px auto; opacity: 0.6;"></div>
+        <h2 style="font-weight: normal; font-size: 22px;">你好！朱晨华！</h2>
+        <p style="opacity: 0.8; font-size: 14px; margin-top: 10px;">点击按钮开启专属行程</p>
+        <button class="btn" onclick="nextStep(2)">开启行程 ▼</button>
+    </div>
+
+    <!-- 2. 起点 & 餐厅选择 -->
+    <div id="step2" class="screen" style="background: #1e293b;">
+        <h3 style="color:#fcd34d;">📍 起点 & 晚餐</h3>
+        <p style="font-size:12px; color:#cbd5e1; margin-bottom: 10px;">点击地图可放大，点击卡片看餐厅</p>
+        
+        <div style="width:100%; max-width:400px; height:200px; border-radius:12px; overflow:hidden; border:2px solid #fcd34d; margin-bottom:20px; box-shadow: 0 10px 20px rgba(0,0,0,0.3);">
+            <img src="https://i.postimg.cc/N046x3MW/de-tu.jpg" onclick="viewImage(this.src)" style="width:100%; height:100%; object-fit:cover;">
+        </div>
+        
+        <p style="font-size:14px; margin-bottom:5px;">👇 今晚吃哪个？</p>
+        <div class="option-container">
+            <div class="option-card" onclick="showModal('rest1')">
+                <h3>AMINO AMIGO</h3>
+            </div>
+            <div class="option-card" onclick="showModal('rest2')">
+                <h3>IL TEATRO</h3>
+            </div>
+            <div class="option-card" onclick="showModal('rest3')">
+                <h3>泰漾</h3>
+            </div>
+        </div>
+
+        <button class="btn" onclick="nextStep(3)">吃饱了，出发！▶</button>
+    </div>
+
+    <!-- 3. 游玩路线展示 -->
+    <div id="step3" class="screen" style="background: #0f172a;">
+        <div class="tour-box">
+            <div class="photo-frame">
+                <img id="tour-img" src="" onclick="viewImage(this.src)" style="transition: opacity 0.3s;">
+            </div>
+            <div class="tour-info">
+                <h3 id="tour-title"></h3>
+                <p id="tour-step">行程第 1 站</p>
+            </div>
+        </div>
+
+        <p style="color: #64748b; font-size: 12px; margin-top: 10px;">(点击图片可查看大图)</p>
+        <!-- 下一站按钮：点击触发飞行 -->
+        <button class="btn" onclick="nextTourPhoto()" id="tour-btn">下一站 ▶</button>
+    </div>
+
+    <!-- 4. 终点 & 酒吧选择 -->
+    <div id="step4" class="screen" style="background-image: linear-gradient(to bottom, #0f172a, #000);">
+        <h3 style="color:#fcd34d; margin-bottom: 5px;">🏁 终点到达</h3>
+        <p style="font-size: 18px; font-weight: bold; margin-bottom: 20px;">大上海时代广场</p>
+        
+        <div style="width:100%; max-width:400px; height:200px; border-radius:12px; overflow:hidden; border:1px solid rgba(255,255,255,0.2); margin-bottom: 20px;">
+             <img src="https://i.postimg.cc/MTpy39MN/da-shang-hai-shi-dai-guang-chang.png" onclick="viewImage(this.src)" style="width:100%; height:100%; object-fit:cover;">
+        </div>
+
+        <p style="font-size:14px; color:#cbd5e1;">若未尽兴，可选酒吧续摊 👇</p>
+        
+        <div class="option-container">
+            <div class="option-card" onclick="showModal('bar1')">
+                <h3>Bleu Bar</h3>
+            </div>
+            <div class="option-card" onclick="showModal('bar2')">
+                <h3>MiM Shanghai</h3>
+            </div>
+            <div class="option-card" onclick="showModal('bar3')">
+                <h3>OPUS Lounge</h3>
+            </div>
+        </div>
+
+        <button class="btn" onclick="nextStep(5)" style="margin-top: 30px; background: transparent; border: 1px solid #666; padding: 10px 30px;">结束行程</button>
+    </div>
+
+    <!-- 5. 结尾 -->
+    <div id="step5" class="screen" style="background-color:#991b1b;">
+        <div class="snowflake" style="left: 20%; top:20%">❄</div>
+        <h1 style="margin-bottom: 20px; font-size: 36px;">🎄<br>节日快乐！</h1>
+        <p style="font-size: 16px;">期待当天的见面</p>
+    </div>
+
+    <!-- === 弹窗内容区 === -->
+    <div id="modal-rest1" class="modal"><div class="modal-content"><span class="close-btn" onclick="closeModal()">×</span>
+        <img src="https://i.postimg.cc/sgSd1cXB/AMINO-AMIGO.jpg">
+        <h3>AMINO AMIGO</h3><p>📍 起点附近</p>
+    </div></div>
+    <div id="modal-rest2" class="modal"><div class="modal-content"><span class="close-btn" onclick="closeModal()">×</span>
+        <img src="https://i.postimg.cc/GpC0Dy8p/IL-TEATRO.jpg">
+        <h3>IL TEATRO</h3><p>📍 起点附近</p>
+    </div></div>
+    <div id="modal-rest3" class="modal"><div class="modal-content"><span class="close-btn" onclick="closeModal()">×</span>
+        <img src="https://i.postimg.cc/vmsRnVgB/tai-yang.jpg">
+        <h3>泰漾</h3><p>📍 起点附近</p>
+    </div></div>
+    <div id="modal-bar1" class="modal"><div class="modal-content"><span class="close-btn" onclick="closeModal()">×</span>
+        <img src="https://i.postimg.cc/Qdcwjd4d/Bleu-Bar.jpg">
+        <h3>Bleu Bar</h3><p>📍 终点附近</p>
+    </div></div>
+    <div id="modal-bar2" class="modal"><div class="modal-content"><span class="close-btn" onclick="closeModal()">×</span>
+        <img src="https://i.postimg.cc/yNPGSrCQ/Mi-M-Shanghai.jpg">
+        <h3>MiM Shanghai</h3><p>📍 终点附近</p>
+    </div></div>
+    <div id="modal-bar3" class="modal"><div class="modal-content"><span class="close-btn" onclick="closeModal()">×</span>
+        <img src="https://i.postimg.cc/DzFD03HX/OPUS-Iounge.jpg">
+        <h3>OPUS Lounge</h3><p>📍 终点附近</p>
+    </div></div>
+
+    <div id="modal-view" class="modal" onclick="closeModal()"><img id="big-img" src=""></div>
+
+    <script>
+        const tourData = [
+            { title: "1. 嘉里中心", img: "https://i.postimg.cc/76tSFSSz/jia-li-zhong-xin.png" },
+            { title: "2. 恒隆广场", img: "https://i.postimg.cc/k4YW0WWG/heng-long-guang-chang.png" },
+            { title: "3. 锦沧文华", img: "https://i.postimg.cc/RFpwkwww/jin-cang-wen-hua-guang-chang.png" },
+            { title: "4. 丰盛里", img: "https://i.postimg.cc/qRv8D1h9/feng-sheng-li.png" },
+            { title: "5. 太古汇 (哈罗德茶室)", img: "https://i.postimg.cc/j5Sz3MnV/ha-luo-de-cha-shi-tai-gu-hui.png" },
+            { title: "6. 中海环宇荟", img: "https://i.postimg.cc/85XL2LLj/huan-yu-hui.png" },
+            { title: "7. 恒基旭辉天地", img: "https://i.postimg.cc/G2mkgXTs/heng-ji-xu-hui-tian-de.png" },
+            { title: "8. 新天地", img: "https://i.postimg.cc/0QX7T77Y/xin-tian-de.png" },
+            { title: "9. K11", img: "https://i.postimg.cc/Xv8fgRJg/K11.png" },
+            { title: "10. 香港广场 (雅诗阁)", img: "https://i.postimg.cc/TwNnznnq/ya-shi-ge-xiang-gang-guang-chang.png" },
+            { title: "11. 爱马仕之家", img: "https://i.postimg.cc/nzhvS3jW/ai-ma-shi-zhi-jia.png" },
+            { title: "12. 大上海时代广场", img: "https://i.postimg.cc/MTpy39MN/da-shang-hai-shi-dai-guang-chang.png" }
+        ];
+
+        let currentTourIndex = 0;
+
+        function nextStep(stepId) {
+            document.querySelectorAll('.screen').forEach(el => {
+                el.classList.remove('active');
+                el.style.display = 'none';
+            });
+            const target = document.getElementById('step' + stepId);
+            target.style.display = 'flex';
+            setTimeout(() => target.classList.add('active'), 10);
+
+            if(stepId === 3) {
+                currentTourIndex = 0;
+                updateTour();
+            }
+        }
+
+        function nextTourPhoto() {
+            // 1. 触发圣诞老人飞行
+            triggerSantaAnimation();
+
+            currentTourIndex++;
+            if(currentTourIndex < tourData.length) {
+                // 2. 延迟一点点切换图片，让圣诞老人先飞出来一点，视觉更自然
+                const img = document.getElementById('tour-img');
+                
+                // 淡出
+                img.style.opacity = 0;
+                
+                setTimeout(() => {
+                    updateTour();
+                    img.style.opacity = 1; // 淡入
+                }, 500); // 0.5秒后切换图片
+                
+            } else {
+                // 走完全程
+                setTimeout(() => {
+                    nextStep(4);
+                }, 1500); // 等圣诞老人飞一会儿再跳转
+            }
+        }
+
+        // 核心：触发飞行动画的函数
+        function triggerSantaAnimation() {
+            const santa = document.getElementById('santa-sleigh');
+            
+            // 移除动画类（如果之前有），强制重绘，再添加
+            santa.classList.remove('santa-flying');
+            void santa.offsetWidth; // 触发重绘的神奇代码
+            santa.classList.add('santa-flying');
+        }
+
+        function updateTour() {
+            const data = tourData[currentTourIndex];
+            document.getElementById('tour-title').innerText = data.title;
+            document.getElementById('tour-img').src = data.img;
+            document.getElementById('tour-step').innerText = "行程 " + (currentTourIndex + 1) + " / " + tourData.length;
+            
+            const btn = document.getElementById('tour-btn');
+            if(currentTourIndex === tourData.length - 1) {
+                btn.innerText = "到达终点 (查看酒吧) ▶";
+                btn.style.background = "#d97706";
+            } else {
+                btn.innerText = "下一站 ▶";
+                btn.style.background = "linear-gradient(135deg, #c0392b 0%, #a93226 100%)";
+            }
+        }
+
+        function showModal(id) { document.getElementById('modal-' + id).style.display = 'flex'; }
+        function viewImage(src) { document.getElementById('big-img').src = src; document.getElementById('modal-view').style.display = 'flex'; }
+        function closeModal() { document.querySelectorAll('.modal').forEach(el => el.style.display = 'none'); }
+    </script>
+</body>
+</html>
